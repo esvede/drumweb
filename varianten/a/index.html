@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Groovebox</title>
-<meta name="description" content="">
+<title>Drumweb</title>
+<meta name="description" content="A drum pad and step sequencer in your browser: sixteen pads, eight patterns and your own samples.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b1c20'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='%23ffb64a'/%3E%3Crect x='18' y='6' width='8' height='8' rx='2' fill='%233a3b42'/%3E%3Crect x='6' y='18' width='8' height='8' rx='2' fill='%233a3b42'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%23ffb64a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/instrument.css">
 </head>
@@ -13,8 +13,9 @@
   <main class="apparaat" id="apparaat" data-t-aria="pagina.apparaat">
 
     <header class="kop">
-      <div class="merk"><span class="merk-naam" data-t="merk.naam"></span><span class="merk-variant" data-t="merk.variant"></span></div>
+      <div class="merk"><span class="merk-naam" data-t="merk.naam"></span></div>
       <div class="kop-status">
+        <span class="taalknop" role="group" data-t-aria="taal.aria"><button type="button" data-taal="en">EN</button><button type="button" data-taal="nl">NL</button></span>
         <label class="kit-keuze-label"><span class="verborgen" data-t="kop.kit.label"></span><select id="kit-keuze" data-t-aria="kop.kit.aria"></select></label>
         <span class="led-tekst" id="kit-status"><i class="led" id="led-kit"></i><span id="kit-naam" data-t="kit.laden"></span></span>
         <span class="led-tekst" id="midi-status"><i class="led" id="led-midi"></i><span id="midi-naam" data-t="midi.label"></span></span>

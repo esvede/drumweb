@@ -4,9 +4,9 @@ import { Scheduler, stapDuur, swingOffset } from '../js/seq/scheduler.js';
 import { nieuweBank, valideerBank, planLoop, loopDuur, demoPatroon, toonVanPad } from '../js/seq/pattern.js';
 import { MidiMap, parseBericht, profielMPD32 } from '../js/midi/learn.js';
 import { encodeWav, leesWavKop, leesSample } from '../js/export/wav.js';
-import { synthKlanken } from '../js/audio/synthkit.js';
+import { synthKlanken, SOORTEN } from '../js/audio/synthkit.js';
 import { filterNaarHz, lengteNaarSeconden, Engine } from '../js/audio/engine.js';
-import { TEKSTEN, t } from '../js/teksten.js';
+import { TEKSTEN, t, kiesTaal, huidigeTaal, heeftTekst, STANDAARD_TAAL } from '../js/teksten.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -239,6 +239,7 @@ console.log('teksten');
   const bron = js.map((p) => ({ p, s: readFileSync(p, 'utf8') }));
   const html = readFileSync(join(wortel, 'index.html'), 'utf8');
   const nl = TEKSTEN.nl;
+  const en = TEKSTEN.en;
   const gebruikt = new Set();
   for (const { s } of bron) {
     for (const m of s.matchAll(/\bt\(\s*'([^']+)'/g)) gebruikt.add(m[1]);
@@ -246,17 +247,55 @@ console.log('teksten');
   }
   for (const m of html.matchAll(/data-t(?:-title|-aria)?="([^"]+)"/g)) gebruikt.add(m[1]);
   const ontbreekt = [...gebruikt].filter((k) => !(k in nl));
-  toets(`elke tekstsleutel in code en pagina bestaat (${gebruikt.size} gebruikt)`, ontbreekt.length === 0, ontbreekt.join(', '));
-  // sleutels die met een voorvoegsel worden samengesteld: elke variant moet bestaan
+  toets(`elke tekstsleutel in code en pagina bestaat in nl (${gebruikt.size} gebruikt)`, ontbreekt.length === 0, ontbreekt.join(', '));
+  const ontbreektEn = [...gebruikt].filter((k) => !(k in en));
+  toets('elke tekstsleutel in code en pagina bestaat in en', ontbreektEn.length === 0, ontbreektEn.join(', '));
+  // sleutels die met een voorvoegsel worden samengesteld: elke variant moet bestaan, in beide talen
   const samengesteld = ['kit.kit', 'kit.kit2', 'bron.synth', 'bron.kit', 'bron.eigen', 'bewaard.ja', 'bewaard.wacht', 'bewaard.mislukt', 'bewaard.demo',
-    'knop.vol', 'knop.toon', 'knop.lengte', 'knop.filter', 'knop.tempo', 'knop.swing', 'knop.tape', 'knop.galm', 'knop.play', 'knop.rec'];
-  toets('samengestelde sleutels bestaan', samengesteld.every((k) => k in nl), samengesteld.filter((k) => !(k in nl)).join(', '));
+    'knop.vol', 'knop.toon', 'knop.lengte', 'knop.filter', 'knop.tempo', 'knop.swing', 'knop.tape', 'knop.galm', 'knop.play', 'knop.rec',
+    'taal.en', 'taal.nl', ...Array.from({ length: 16 }, (_, i) => `synth.${i}`), ...SOORTEN.map((s) => `soort.${s}`)];
+  toets('samengestelde sleutels bestaan in nl', samengesteld.every((k) => k in nl), samengesteld.filter((k) => !(k in nl)).join(', '));
+  toets('samengestelde sleutels bestaan in en', samengesteld.every((k) => k in en), samengesteld.filter((k) => !(k in en)).join(', '));
+  const alleNl = Object.keys(nl);
+  const alleEn = Object.keys(en);
+  const alleenNl = alleNl.filter((k) => !(k in en));
+  const alleenEn = alleEn.filter((k) => !(k in nl));
+  toets(`de tabellen nl en en hebben dezelfde sleutels (${alleNl.length} en ${alleEn.length})`, alleenNl.length === 0 && alleenEn.length === 0,
+    `alleen nl: ${alleenNl.join(', ')} | alleen en: ${alleenEn.join(', ')}`);
+  const leeg = alleNl.filter((k) => !String(nl[k]).trim()).concat(alleEn.filter((k) => !String(en[k]).trim()));
+  toets('geen lege tekst in een van beide talen', leeg.length === 0, leeg.join(', '));
+  const velden = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
+  const anderVeld = alleNl.filter((k) => k in en && velden(nl[k]) !== velden(en[k]));
+  toets('nl en en gebruiken per sleutel dezelfde {velden}', anderVeld.length === 0, anderVeld.join(', '));
   toets('index.html heeft geen eigen zichtbare tekst (alles via data-t)', !/>[^<>{}]*[A-Za-z]{3,}[^<>]*</.test(html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<title>[^<]*<\/title>/, '').replace(/<style[\s\S]*?<\/style>/g, '')), '');
   const vast = bron.flatMap(({ p, s }) => s.split('\n').map((regel, i) => ({ p, regel, i: i + 1 }))
     .filter(({ regel }) => /toonParam\(\s*['`"]|\.textContent\s*=\s*['`"][^'"`${]*[A-Za-z]{3}|\.title\s*=\s*['`"]|\bprompt\(\s*['`"]|\balert\(/.test(regel)));
   toets('geen schermtekst los in de code (alles via t())', vast.length === 0, vast.map((v) => `${v.p.split(/[\\/]/).pop()}:${v.i}`).join(' '));
-  toets('t vult {naam} in', t('stappen.titel', { pad: 13, klank: 'Hoornstoot' }) === 'Stappen: pad 13, Hoornstoot');
-  toets('geen em- of en-dash in de teksten', Object.values(nl).every((s) => !/[–—]/.test(s)));
+  toets('de standaardtaal is Engels', STANDAARD_TAAL === 'en' && huidigeTaal() === 'en');
+  toets('t vult {naam} in (en)', t('stappen.titel', { pad: 13, klank: 'Hoornstoot' }) === 'Steps: pad 13, Hoornstoot');
+  kiesTaal('nl');
+  toets('t vult {naam} in (nl)', t('stappen.titel', { pad: 13, klank: 'Hoornstoot' }) === 'Stappen: pad 13, Hoornstoot' && huidigeTaal() === 'nl');
+  kiesTaal('xx');
+  toets('een onbekende taal verandert niets', huidigeTaal() === 'nl');
+  kiesTaal('en');
+  {
+    // een sleutel die in en ontbreekt valt terug op nl, zonder waarschuwing
+    const bewaardEn = en['transport.tik'];
+    delete en['transport.tik'];
+    const w = console.warn;
+    let gewaarschuwd = false;
+    console.warn = () => { gewaarschuwd = true; };
+    const r = t('transport.tik');
+    console.warn = w;
+    en['transport.tik'] = bewaardEn;
+    toets('een sleutel die in en ontbreekt valt terug op nl', r === nl['transport.tik'] && !gewaarschuwd);
+  }
+  toets('heeftTekst kent bestaande en onbestaande sleutels', heeftTekst('soort.kick') && !heeftTekst('soort.bestaat.niet'));
+  const alleTeksten = [...Object.values(nl), ...Object.values(en)];
+  toets('geen em- of en-dash in de teksten', alleTeksten.every((s) => !new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(s)));
+  toets('de oude naam staat in geen enkele tekst', alleTeksten.every((s) => !/groovebox/i.test(s)));
+  toets('de merknaam is Drumweb in beide talen', nl['merk.naam'] === 'DRUMWEB' && en['merk.naam'] === 'DRUMWEB' && nl['pagina.titel'] === 'Drumweb' && en['pagina.titel'] === 'Drumweb');
+  toets('index.html heeft de taalknoppen EN en NL, lang en en de titel Drumweb', /data-taal="en"/.test(html) && /data-taal="nl"/.test(html) && /<html lang="en">/.test(html) && /<title>Drumweb<\/title>/.test(html));
   toets('t geeft de sleutel terug als hij ontbreekt', (() => { const w = console.warn; console.warn = () => {}; const r = t('bestaat.niet'); console.warn = w; return r === 'bestaat.niet'; })());
 }
 

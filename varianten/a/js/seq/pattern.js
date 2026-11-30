@@ -88,7 +88,7 @@ export function demoPatroon() {
 export function nieuweBank() {
   const patronen = [demoPatroon()];
   for (let i = 1; i < SLOTS; i++) patronen.push(nieuwPatroon('leeg'));
-  return { versie: BANKVERSIE, app: 'groovebox-a', patronen };
+  return { versie: BANKVERSIE, app: 'drumweb', patronen };
 }
 
 // Leest een bank uit JSON (van schijf of localStorage) en maakt hem heel:
@@ -129,5 +129,5 @@ export function valideerBank(obj) {
     }
     patronen.push(p);
   }
-  return { versie: BANKVERSIE, app: 'groovebox-a', patronen };
+  return { versie: BANKVERSIE, app: 'drumweb', patronen };
 }

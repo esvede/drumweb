@@ -1,4 +1,4 @@
-// De klok van de groovebox: een lookahead-scheduler.
+// De klok van Drumweb: een lookahead-scheduler.
 // Puur, zonder DOM of AudioContext, zodat Node hem kan toetsen.
 // Patroon: "A Tale of Two Clocks". Een timer kijkt elke ~25 ms vooruit
 // en plant alle stappen die binnen de lookahead vallen op de audioklok.

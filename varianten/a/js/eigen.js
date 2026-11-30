@@ -7,6 +7,7 @@ export const MAX_TOTAAL = 96 * 1024 * 1024;     // alle eigen klanken samen
 export const TOEGESTAAN = ['wav', 'mp3', 'ogg', 'flac'];
 const MIMES = ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave', 'audio/mpeg', 'audio/mp3', 'audio/ogg', 'application/ogg', 'audio/flac', 'audio/x-flac'];
 
+// De naam van de database is die van voor Drumweb: wie al eigen klanken heeft, houdt ze. Niet hernoemen.
 const DB_NAAM = 'groovebox-a';
 const STORE = 'eigen';
 

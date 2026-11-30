@@ -162,7 +162,7 @@ try {
   await cdp.eval('window.groovebox.kiesSlot(0); window.groovebox.kiesPad(0); 1');
   await cdp.eval(`document.querySelector('.pad[data-pad="12"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })); 1`);
   const titel = await cdp.eval('document.getElementById("stappen-titel").textContent');
-  toets(`stappenrij noemt de pad en de klank ("${titel}")`, /^Stappen: pad 13, [A-Z]\S/.test(titel));
+  toets(`stappenrij noemt de pad en de klank ("${titel}")`, /^Steps: pad 13, [A-Z]\S/.test(titel));
   toets('precies een pad is gekozen en het is pad 13', await cdp.eval('(() => { const g = document.querySelectorAll(".pad.gekozen"); return g.length === 1 && g[0].dataset.pad === "12"; })()'));
   toets('gekozen pad heeft een eigen rand en balk (geen stille kleurtint)', await cdp.eval('(() => { const g = getComputedStyle(document.querySelector(".pad.gekozen"), "::after"); const n = getComputedStyle(document.querySelector(".pad:not(.gekozen)"), "::after"); return g.content !== "none" && n.content === "none"; })()'));
   await cdp.eval(`document.querySelector('.stap[data-stap="3"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); 1`);
@@ -170,17 +170,17 @@ try {
   toets(`na een wijziging staat er "bewaren" (${bezig})`, bezig === 'wacht');
   await wacht(450);
   const bewaard = await cdp.eval('document.getElementById("bewaard").dataset.stand + "|" + document.getElementById("bewaard-tekst").textContent');
-  toets(`daarna "bewaard" (${bewaard})`, bewaard === 'ja|Bewaard in deze browser');
+  toets(`daarna "bewaard" (${bewaard})`, bewaard === "ja|Saved in this browser");
   toets('bewaard staat echt in localStorage', await cdp.eval('(() => { const b = JSON.parse(localStorage.getItem("groovebox-a.bank")); return b.patronen[0].sporen[12][3] > 0; })()'));
-  toets('de opname-knop heet opname en legt uit wat hij doet', await cdp.eval('(() => { const b = document.getElementById("b-opn"); return b.textContent.trim() === "opname" && /tijdens het spelen/.test(b.title); })()'));
+  toets('de rec-knop heet rec en legt uit wat hij doet', await cdp.eval('(() => { const b = document.getElementById("b-opn"); return b.textContent.trim() === "rec" && /while playing/.test(b.title); })()'));
   const hintUit = await cdp.eval('document.getElementById("stappen-hint").textContent');
   await cdp.eval('document.getElementById("b-opn").click(); 1');
   const hintAan = await cdp.eval('document.getElementById("stappen-hint").textContent');
-  toets('de regel boven de stappen volgt de opname', hintUit !== hintAan && /^Opname aan/.test(hintAan), `${hintUit} | ${hintAan}`);
+  toets('de regel boven de stappen volgt de opname', hintUit !== hintAan && /^Rec is on/.test(hintAan), `${hintUit} | ${hintAan}`);
   await cdp.eval('document.getElementById("b-opn").click(); 1');
   // korte tekst breekt nooit af: niets loopt over of wordt afgekapt, op 1920 en 1366
   const afbreekCheck = `(() => {
-    const sel = '.stappentitel, .stappenhint, .bewaard, .plat, .toets span, .merk-naam, .kop-status span:not(.verborgen), .scherm-klank, .scherm-naam, .stap-nr, .pad-nr, .knop-cel label';
+    const sel = '.taalknop button, .toets, .pad-soort, .pad-naam, .stappentitel, .stappenhint, .bewaard, .plat, .toets span, .merk-naam, .kop-status span:not(.verborgen), .scherm-klank, .scherm-naam, .stap-nr, .pad-nr, .knop-cel label';
     return [...document.querySelectorAll(sel)].filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)
       .map((el) => el.className + ':' + el.textContent.trim().slice(0, 30)).join(' | ');
   })()`;
@@ -192,6 +192,65 @@ try {
     toets(`apparaat past in ${b}x${h}`, await cdp.eval('(() => { const r = document.getElementById("toneel").getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()'));
   }
   await cdp.stuur('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+
+  // naam en taal: Drumweb overal, Engels als standaard, Nederlands als keuze die blijft staan
+  console.log('naam en taal');
+  const pagina = () => cdp.eval(`(() => {
+    const attr = [...document.querySelectorAll('[title],[aria-label]')].map((e) => (e.title || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' ');
+    return { lang: document.documentElement.lang, titel: document.title, merk: document.querySelector('.merk-naam').textContent,
+      beschrijving: document.querySelector('meta[name="description"]').content, zichtbaar: document.body.innerText + ' ' + attr,
+      variant: !!document.querySelector('.merk-variant'), taal: localStorage.getItem('groovebox-a.taal'),
+      knoppen: [...document.querySelectorAll('[data-taal]')].map((b) => b.dataset.taal + ':' + b.getAttribute('aria-pressed')).join(','),
+      stappen: document.getElementById('stappen-titel').textContent, opname: document.getElementById('b-opn').textContent.trim(),
+      bewaard: document.getElementById('bewaard-tekst').textContent };
+  })()`);
+  const naLaden = async (actie) => {
+    const klaar = new Promise((ok) => cdp.op((m) => { if (m.method === 'Page.loadEventFired') ok(); }));
+    await actie();
+    await klaar;
+    await poll0('window.groovebox && window.groovebox.T');
+    await wacht(500);
+  };
+  const poll0 = async (expr, ms = 5000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await cdp.eval(expr)) return true; await wacht(100); } return false; };
+  const en0 = await pagina();
+  toets(`standaard Engels: lang ${en0.lang}, titel "${en0.titel}", merk "${en0.merk}"`, en0.lang === 'en' && en0.titel === 'Drumweb' && en0.merk === 'DRUMWEB');
+  toets('geen variantletter meer in de kop en geen paginatitel met A', en0.variant === false && !/\bA$/.test(en0.titel));
+  toets('Engelse beschrijving in de meta', /^A drum pad and step sequencer/.test(en0.beschrijving), en0.beschrijving);
+  toets('nergens op het scherm of in een hint staat Groovebox', !/groovebox/i.test(en0.zichtbaar) && !/groovebox/i.test(en0.titel));
+  toets(`taalknoppen: EN gedrukt (${en0.knoppen})`, en0.knoppen === 'en:true,nl:false');
+  toets('zonder keuze is er niets in localStorage bewaard voor de taal', en0.taal === null);
+  const nlKnop = `document.querySelector('[data-taal="nl"]').click(); 1`;
+  const enKnop = `document.querySelector('[data-taal="en"]').click(); 1`;
+  await naLaden(() => cdp.eval(nlKnop));
+  const nl1 = await pagina();
+  toets(`na de taalknop NL: lang ${nl1.lang}, titel "${nl1.titel}", merk "${nl1.merk}"`, nl1.lang === 'nl' && nl1.titel === 'Drumweb' && nl1.merk === 'DRUMWEB');
+  toets(`Nederlandse teksten (${nl1.stappen} | ${nl1.opname})`, /^Stappen: pad \d+/.test(nl1.stappen) && nl1.opname === 'opname' && /^Een drumpad/.test(nl1.beschrijving));
+  toets('de keuze staat in localStorage en NL is gedrukt', nl1.taal === '"nl"' && nl1.knoppen === 'en:false,nl:true', `${nl1.taal} ${nl1.knoppen}`);
+  toets('nergens in het Nederlands staat Groovebox', !/groovebox/i.test(nl1.zichtbaar));
+  for (const [b, h] of [[1920, 1080], [1366, 768]]) {
+    await cdp.stuur('Emulation.setDeviceMetricsOverride', { width: b, height: h, deviceScaleFactor: 1, mobile: false });
+    await cdp.eval('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    toets(`NL: geen afgebroken of overlopende tekst op ${b}x${h}`, (await cdp.eval(afbreekCheck)) === '', await cdp.eval(afbreekCheck));
+    await cdp.schermbeeld(b, h, join(uitmap, `a-nl-${b}.png`));
+  }
+  await cdp.stuur('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await naLaden(() => cdp.stuur('Page.reload'));
+  const nl2 = await pagina();
+  toets('de taal blijft na herladen (NL)', nl2.lang === 'nl' && nl2.stappen.startsWith('Stappen:') && nl2.taal === '"nl"');
+  toets('de patronen en de bewaarde stappen blijven na het wisselen van taal', await cdp.eval('window.groovebox.patroon().sporen[12][3] > 0'));
+  await naLaden(() => cdp.eval(enKnop));
+  const en2 = await pagina();
+  toets('terug naar EN: lang en, stappen Engels, keuze bewaard', en2.lang === 'en' && en2.stappen.startsWith('Steps:') && en2.taal === '"en"' && en2.knoppen === 'en:true,nl:false', `${en2.taal} ${en2.knoppen}`);
+  await naLaden(() => cdp.stuur('Page.reload'));
+  toets('de taal blijft na herladen (EN)', (await pagina()).lang === 'en');
+  for (const [b, h] of [[1920, 1080], [1366, 768]]) {
+    await cdp.stuur('Emulation.setDeviceMetricsOverride', { width: b, height: h, deviceScaleFactor: 1, mobile: false });
+    await cdp.eval('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
+    toets(`EN: geen afgebroken of overlopende tekst op ${b}x${h}`, (await cdp.eval(afbreekCheck)) === '', await cdp.eval(afbreekCheck));
+    await cdp.schermbeeld(b, h, join(uitmap, `a-en-${b}.png`));
+  }
+  await cdp.stuur('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await cdp.eval('window.groovebox.kiesSlot(0); window.groovebox.kiesPad(0); 1');
 
   // toonmodus: de zestien pads spelen de klank van de gekozen pad op zestien toonhoogtes.
   // Gemeten in de gerenderde audio: een sinus van 440 Hz op pad 1, ingespeeld op toon 0, +7 en +12.
@@ -347,9 +406,9 @@ try {
       titel: document.getElementById('stappen-titel').textContent, bron: document.getElementById('s-bron').textContent, param: document.getElementById('s-param').textContent,
       gekozen: g.T.pad, kitKnopUit: document.getElementById('b-kit').disabled, status: g.eigenStatus() };
   })()`);
-  toets(`pad is herkenbaar als eigen klank (label "${na.soort}", naam "${na.naam}", scherm "${na.bron}")`, na.vooraf === 'kit' && na.eigen && na.soort === 'eigen' && na.naam === 'test toon' && na.bron === 'eigen');
-  toets('de gekozen pad werd pad 3 en de stappenrij noemt de klank', na.gekozen === 2 && /^Stappen: pad 3, Test toon/.test(na.titel), na.titel);
-  toets('melding op het scherm noemt pad, klank en patroon', /^pad 3: eigen klank test toon \(patroon G\)/.test(na.param), na.param);
+  toets(`pad is herkenbaar als eigen klank (label "${na.soort}", naam "${na.naam}", scherm "${na.bron}")`, na.vooraf === 'kit' && na.eigen && na.soort === 'own' && na.naam === 'test toon' && na.bron === 'own');
+  toets('de gekozen pad werd pad 3 en de stappenrij noemt de klank', na.gekozen === 2 && /^Steps: pad 3, Test toon/.test(na.titel), na.titel);
+  toets('melding op het scherm noemt pad, klank en patroon', /^pad 3: own sample test toon \(pattern G\)/.test(na.param), na.param);
   toets('kitklank-knop is nu beschikbaar', na.kitKnopUit === false);
   const [m0, m8] = await meetEigen(2, [0, 8]);
   toets(`gerenderde audio: eigen wav op pad 3 klinkt op ${m0.toFixed(1)} Hz (verwacht 440)`, Math.abs(m0 / 440 - 1) < 0.01);
@@ -376,7 +435,7 @@ try {
   // terugzetten naar de kitklank; shift haalt de eigen klank ook weg
   await cdp.eval(`window.groovebox.kiesPad(2); document.getElementById('b-kit').click(); 1`);
   const terug = await cdp.eval(`(() => { const g = window.groovebox.eigenStatus(); return { bron: g.pads[2].bron, klank: g.pads[2].klank, bibliotheek: g.eigen.length, uit: document.getElementById('b-kit').disabled, eigenKlasse: document.querySelector('.pad[data-pad="2"]').classList.contains('eigen'), param: document.getElementById('s-param').textContent }; })()`);
-  toets(`kitklank-knop zet de pad terug (${terug.param})`, terug.bron === 'kit' && terug.klank === null && !terug.eigenKlasse && terug.uit === true && /^pad 3: terug naar de kitklank/.test(terug.param));
+  toets(`kitklank-knop zet de pad terug (${terug.param})`, terug.bron === 'kit' && terug.klank === null && !terug.eigenKlasse && terug.uit === true && /^pad 3: back to the kit sound/.test(terug.param));
   toets('de eigen klank blijft beschikbaar in de klankkiezer', terug.bibliotheek === 1);
   const bereikt = await cdp.eval(`(() => { const g = window.groovebox; for (let i = 0; i < 120 && g.eigenStatus().pads[2].bron !== 'eigen'; i++) g.wisselKlank(1); return g.eigenStatus().pads[2].bron === 'eigen'; })()`);
   toets('de klankkiezer bereikt de eigen klank weer (na de kit en de synth)', bereikt === true);
@@ -403,11 +462,11 @@ try {
     res.param = document.getElementById('s-param').textContent;
     return res;
   })()`);
-  toets(`kapot bestand: rustige melding ("${fouten.kapot.melding}")`, fouten.kapot.ok === false && /kapot/.test(fouten.kapot.melding));
-  toets(`te groot bestand: melding ("${fouten.groot.melding}")`, fouten.groot.ok === false && /te groot \(hooguit 8 MB\)/.test(fouten.groot.melding));
-  toets(`verkeerd type: melding ("${fouten.type.melding}")`, fouten.type.ok === false && /wav, mp3, ogg of flac/.test(fouten.type.melding));
-  toets(`leeg bestand: melding ("${fouten.leeg.melding}")`, fouten.leeg.ok === false && /leeg/.test(fouten.leeg.melding));
-  toets(`te lange klank: melding ("${fouten.lang.melding}")`, fouten.lang.ok === false && /te lang \(hooguit 30 seconden\)/.test(fouten.lang.melding));
+  toets(`kapot bestand: rustige melding ("${fouten.kapot.melding}")`, fouten.kapot.ok === false && /broken/.test(fouten.kapot.melding));
+  toets(`te groot bestand: melding ("${fouten.groot.melding}")`, fouten.groot.ok === false && /too big \(at most 8 MB\)/.test(fouten.groot.melding));
+  toets(`verkeerd type: melding ("${fouten.type.melding}")`, fouten.type.ok === false && /wav, mp3, ogg or flac/.test(fouten.type.melding));
+  toets(`leeg bestand: melding ("${fouten.leeg.melding}")`, fouten.leeg.ok === false && /empty/.test(fouten.leeg.melding));
+  toets(`te lange klank: melding ("${fouten.lang.melding}")`, fouten.lang.ok === false && /too long \(at most 30 seconds\)/.test(fouten.lang.melding));
   toets('na al die fouten is er niets veranderd (pads, bibliotheek, opslag)', fouten.ongewijzigd === true && fouten.aantal === 0 && fouten.db === 0);
   toets('geen uitzonderingen in de console door de fouten', console_.filter((r) => r.startsWith('exception')).length === 0, console_.join(' | '));
 
@@ -445,6 +504,52 @@ try {
   await cdp.schermbeeld(1366, 768, join(uitmap, 'a-1366.png'));
   await cdp.eval('window.groovebox.stop(); 1');
 
+  // bewaarde data van voor de naamswissel: de sleutels en de IndexedDB heten nog zoals ze heetten, dus een gebruiker
+  // met patronen, een eigen klank en een gekozen kit verliest niets. Gezaaid zoals de oude versie ze neerzette.
+  console.log('bewaarde data van voor de naamswissel');
+  const OUD_ID = 'eigen:0123456789ab';
+  const gezaaid = await cdp.eval(`(async () => {
+    ${MAAKWAV_JS}
+    const bank = { versie: 1, app: 'groovebox-a', patronen: [{ naam: 'oud-bewaard', bpm: 97, swing: 52, tape: 0.1, galm: 0.1,
+      sporen: [[100, 0, 0, 0, 90, 0, 0, 0, 100, 0, 0, 0, 90, 0, 0, 0], [], [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+      pads: [{ vol: 0.7, toon: 0, lengte: 1, filter: 0, klank: null }, { vol: 0.8, toon: 0, lengte: 1, filter: 0, klank: null }, { vol: 0.8, toon: 0, lengte: 1, filter: 0, klank: ${JSON.stringify(OUD_ID)} }] }] };
+    localStorage.setItem('groovebox-a.bank', JSON.stringify(bank));
+    localStorage.setItem('groovebox-a.slot', '0');
+    localStorage.setItem('groovebox.kit', JSON.stringify('kit2'));
+    const bytes = maakWav(330, 1);
+    await new Promise((ok, nee) => {
+      const r = indexedDB.open('groovebox-a', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('eigen', { keyPath: 'id' }); };
+      r.onsuccess = () => { const tx = r.result.transaction('eigen', 'readwrite'); tx.objectStore('eigen').put({ id: ${JSON.stringify(OUD_ID)}, naam: 'oude klank', bestand: 'oude klank.wav', grootte: bytes.byteLength, bytes, gemaakt: 1 }); tx.oncomplete = () => { r.result.close(); ok(); }; tx.onerror = () => nee(tx.error); };
+      r.onerror = () => nee(r.error);
+    });
+    return true;
+  })()`);
+  toets('oude data gezaaid onder de oude sleutels en de oude IndexedDB-naam', gezaaid === true);
+  await naLaden(() => cdp.stuur('Page.reload'));
+  const oudeData = await cdp.eval(`(async () => {
+    const g = window.groovebox; const p = g.patroon();
+    const dbs = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+    return { naam: p.naam, bpm: p.bpm, slag: p.sporen[0][4], klank: p.pads[2].klank, slot: g.T.slot, scherm: document.getElementById('s-naam').textContent,
+      kit: document.getElementById('kit-keuze').value, dbs, sleutels: Object.keys(localStorage).sort().join(',') };
+  })()`);
+  toets(`oud patroon is nog leesbaar na de naamswissel (${oudeData.naam}, ${oudeData.bpm} bpm)`, oudeData.naam === 'oud-bewaard' && oudeData.bpm === 97 && oudeData.slag === 90 && oudeData.slot === 0 && oudeData.scherm === 'oud-bewaard');
+  toets('de oude kitkeuze (groovebox.kit) wordt nog gelezen', oudeData.kit === 'kit2', oudeData.kit);
+  toets('de eigen klank uit de oude IndexedDB (groovebox-a) staat weer op zijn pad', await poll(`window.groovebox.eigenStatus().pads[2].bron === 'eigen' && window.groovebox.eigenStatus().eigen.some((e) => e.id === '${OUD_ID}' && e.naam === 'oude klank')`));
+  toets('de IndexedDB heet nog groovebox-a en er is geen nieuwe database bijgekomen', oudeData.dbs.includes('groovebox-a') && oudeData.dbs.every((n) => n === 'groovebox-a'), oudeData.dbs.join(','));
+  toets('de sleutels in localStorage hebben hun oude naam (en er is geen drumweb-sleutel)', /groovebox-a\.bank/.test(oudeData.sleutels) && !/drumweb/i.test(oudeData.sleutels), oudeData.sleutels);
+  await cdp.eval(`(async () => {
+    localStorage.setItem('groovebox.kit', JSON.stringify('kit')); localStorage.removeItem('groovebox-a.bank'); localStorage.removeItem('groovebox-a.slot');
+    await new Promise((ok, nee) => {
+      const r = indexedDB.open('groovebox-a', 1);
+      r.onsuccess = () => { const tx = r.result.transaction('eigen', 'readwrite'); tx.objectStore('eigen').delete(${JSON.stringify(OUD_ID)}); tx.oncomplete = () => { r.result.close(); ok(); }; tx.onerror = () => nee(tx.error); };
+      r.onerror = () => nee(r.error);
+    });
+    return 1;
+  })()`);
+  await naLaden(() => cdp.stuur('Page.reload'));
+  toets('opgeruimd: de gezaaide eigen klank is weg en de kit staat weer op kit 1', await cdp.eval(`window.groovebox.leesAlleEigen().then((l) => l.length === 0 && document.getElementById('kit-keuze').value === 'kit')`));
+
   // een oude json (bankversie 1, zonder tonen) laadt en klinkt op de grondtoon
   console.log('oude json');
   const oud = { versie: 1, app: 'groovebox-a', patronen: [{ naam: 'oud', bpm: 100, swing: 55, tape: 0.3, galm: 0.1, sporen: [[100, 0, 0, 0, 90, 0, 0, 0, 100, 0, 0, 0, 90, 0, 0, 0]], pads: [{ vol: 0.7, toon: 2, lengte: 1, filter: 0, klank: null }] }] };
@@ -457,7 +562,7 @@ try {
     return { naam: p.naam, bpm: p.bpm, slag: p.sporen[0][4], tonenNul: p.tonen.every((r) => r.every((x) => x === 0)), padToon: p.pads[0].toon,
       param, aan: document.querySelectorAll('.stap.aan').length };
   })()`);
-  toets(`oude json laadt (${oudRes.param})`, oudRes.naam === 'oud' && oudRes.bpm === 100 && oudRes.slag === 90 && oudRes.padToon === 2 && /^json geladen: oud.json/.test(oudRes.param));
+  toets(`oude json laadt (${oudRes.param})`, oudRes.naam === 'oud' && oudRes.bpm === 100 && oudRes.slag === 90 && oudRes.padToon === 2 && /^json loaded: oud.json/.test(oudRes.param));
   toets('oude json: alle tonen op de grondtoon en de stappen staan aan', oudRes.tonenNul === true && oudRes.aan === 4);
   toets('geen uitzonderingen in de console aan het eind', console_.filter((r) => r.startsWith('exception')).length === 0, console_.join(' | '));
   if (console_.length) console.log('  console: ' + console_.slice(0, 10).join(' | '));

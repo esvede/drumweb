@@ -1,4 +1,4 @@
-// Groovebox A, "het instrument": een apparaat op het scherm.
+// Drumweb, "het instrument": een apparaat op het scherm.
 // Dit bestand verbindt klok, klank, pads, knoppen, MIDI en bestanden met de DOM.
 import { Scheduler } from './seq/scheduler.js';
 import {
@@ -15,13 +15,24 @@ import {
 import { audioBufferDeelNaarWav, leesWavKop, leesSample } from './export/wav.js';
 import { Knop } from './ui/knop.js';
 import { laad, bewaar } from './store.js';
-import { t, pasPaginaToe } from './teksten.js';
+import { t, pasPaginaToe, kiesTaal, huidigeTaal, heeftTekst, TALEN, STANDAARD_TAAL } from './teksten.js';
 import {
   MAX_BYTES, MAX_SECONDEN, MAX_TOTAAL, isGeluidsbestand, klankNaam, inhoudsId, leesAlleEigen, bewaarEigen, wisEigen,
 } from './eigen.js';
 
 const WORKLET_URL = new URL('../worklet/tape.js', import.meta.url);
 const $ = (id) => document.getElementById(id);
+
+// De taal staat vast voor alles wat hierna loopt: Engels, tenzij de taalknop Nederlands bewaarde.
+kiesTaal(laad('taal', STANDAARD_TAAL));
+
+// De klanknaam en de soort zoals het scherm ze toont: de ingebouwde synthklanken en de soorten hebben een naam per taal,
+// de namen uit een kit en van eigen bestanden zijn data en blijven zoals ze zijn.
+const synthIndex = (k) => (k.bron === 'synth' && /^synth:\d+$/.test(k.id) ? Number(k.id.slice(6)) : -1);
+const klankTitel = (k) => (synthIndex(k) >= 0 ? t(`synth.${synthIndex(k)}`) : k.naam);
+const klankKort = (k) => (synthIndex(k) >= 0 ? t(`synth.${synthIndex(k)}`) : korteNaam(k));
+const soortTitel = (k) => (heeftTekst(`soort.${k.soort}`) ? t(`soort.${k.soort}`) : k.soort);
+const patroonNaam = (p) => (p.naam === 'leeg' ? t('slot.leeg') : p.naam);
 
 // ---------- toestand ----------
 let bank;
@@ -146,7 +157,7 @@ async function laadEigenBestand(bestand, padIndex = T.pad) {
   if (T.pad !== padIndex) kiesPad(padIndex);
   tekenPadNamen();
   tekenScherm();
-  const params = { pad: padIndex + 1, naam: k.naam, slot: SLOTNAMEN[T.slot] };
+  const params = { pad: padIndex + 1, naam: klankTitel(k), slot: SLOTNAMEN[T.slot] };
   const melding = t(bewaard ? 'eigen.gezet' : 'eigen.nietBewaard', params);
   toonParam(melding);
   planBewaar();
@@ -169,7 +180,7 @@ async function eigenTerug(weghalen) {
   } else {
     patroon().pads[T.pad].klank = null;
     padsNaarEngine();
-    toonParam(t('eigen.terug', { pad: T.pad + 1, naam: klankVoorPad(T.pad).naam }));
+    toonParam(t('eigen.terug', { pad: T.pad + 1, naam: klankTitel(klankVoorPad(T.pad)) }));
   }
   tekenPadNamen();
   tekenScherm();
@@ -203,12 +214,12 @@ function tekenScherm() {
   const p = patroon();
   const k = klankVoorPad(T.pad);
   $('s-slot').textContent = SLOTNAMEN[T.slot];
-  $('s-naam').textContent = p.naam;
+  $('s-naam').textContent = patroonNaam(p);
   $('s-tempo').textContent = p.bpm;
   $('s-swing').textContent = p.swing;
   $('s-pad').textContent = T.pad + 1;
-  $('s-klank').textContent = k.naam;
-  $('s-bron').textContent = k.bron === 'eigen' ? t('bron.eigen') : `${k.soort}  ${t(`bron.${k.bron}`)}`;
+  $('s-klank').textContent = klankTitel(k);
+  $('s-bron').textContent = k.bron === 'eigen' ? t('bron.eigen') : `${soortTitel(k)}  ${t(`bron.${k.bron}`)}`;
   $('b-kit').disabled = k.bron !== 'eigen';
   tekenStappenKop();
 }
@@ -216,7 +227,7 @@ function tekenScherm() {
 // De regel boven de stappenrij: bij welke pad de stappen horen, en wat opnemen nu doet.
 function tekenStappenKop() {
   const k = klankVoorPad(T.pad);
-  const naam = korteNaam(k);
+  const naam = klankKort(k);
   $('stappen-titel').textContent = t(T.toonmodus ? 'stappen.titelToon' : 'stappen.titel', { pad: T.pad + 1, klank: naam.charAt(0).toUpperCase() + naam.slice(1) });
   $('stappen-hint').textContent = t(!T.rec ? 'opname.uit' : T.speelt ? 'opname.loopt' : 'opname.wacht');
 }
@@ -277,8 +288,8 @@ function tekenPadNamen() {
     }
     const k = klankVoorPad(i);
     el.querySelector('.pad-toonwaarde').textContent = '';
-    el.querySelector('.pad-naam').textContent = korteNaam(k);
-    el.querySelector('.pad-soort').textContent = k.bron === 'eigen' ? t('bron.eigen') : k.soort;
+    el.querySelector('.pad-naam').textContent = klankKort(k);
+    el.querySelector('.pad-soort').textContent = k.bron === 'eigen' ? t('bron.eigen') : soortTitel(k);
     el.classList.toggle('synth', k.bron === 'synth');
     el.classList.toggle('eigen', k.bron === 'eigen');
   }
@@ -355,7 +366,7 @@ function zetToonmodus(aan) {
   tekenPadStippen();
   tekenScherm();
   const k = klankVoorPad(T.pad);
-  toonParam(T.toonmodus ? t('toon.aan', { pad: T.pad + 1, klank: k.naam }) : t('toon.uit'));
+  toonParam(T.toonmodus ? t('toon.aan', { pad: T.pad + 1, klank: klankTitel(k) }) : t('toon.uit'));
 }
 const toggleToonmodus = () => zetToonmodus(!T.toonmodus);
 
@@ -373,7 +384,7 @@ function wisselKlank(delta) {
   else if (engine && engine.klaar) { engine.trigger(T.pad, 0.8, 0); lichtPad(T.pad, 0.8); }
   tekenPadNamen();
   tekenScherm();
-  toonParam(t('param.klank', { pad: T.pad + 1, klank: k.naam }));
+  toonParam(t('param.klank', { pad: T.pad + 1, klank: klankTitel(k) }));
   planBewaar();
 }
 
@@ -630,6 +641,9 @@ function peilKit() {
       bibliotheek.kit = null;
       indeling = standaardIndeling([], synth);
       zetKitStatus('synth', t('kit.geen'));
+      // Zonder de eerste kit (zoals op GitHub, waar de kits niet meegaan) doet de kitkeuze niets: weg ermee.
+      // Staat een andere kit gekozen die ontbreekt, dan blijft de keuze, om terug te kunnen.
+      if (gekozenKit().id === KITS[0].id) $('kit-keuze')?.closest('label')?.setAttribute('hidden', '');
     })
     .then(() => {
       padsNaarEngine();
@@ -855,7 +869,7 @@ function bouwSlots() {
       kiesSlot(i);
     });
     b.addEventListener('dblclick', () => {
-      const naam = prompt(t('slot.naamvraag'), bank.patronen[i].naam);
+      const naam = prompt(t('slot.naamvraag'), patroonNaam(bank.patronen[i]));
       if (naam !== null) { bank.patronen[i].naam = naam.trim().slice(0, 16) || t('slot.leeg'); planBewaar(); tekenScherm(); }
     });
     wrap.appendChild(b);
@@ -882,7 +896,7 @@ function kiesSlot(i) {
   tekenStappen();
   tekenPadStippen();
   tekenPadNamen();
-  toonParam(t('slot.gekozen', { slot: SLOTNAMEN[i], naam: patroon().naam }));
+  toonParam(t('slot.gekozen', { slot: SLOTNAMEN[i], naam: patroonNaam(patroon()) }));
 }
 
 // ---------- bestanden ----------
@@ -897,7 +911,7 @@ function download(blob, naam) {
 
 function jsonUit() {
   const blob = new Blob([JSON.stringify(bank, null, 1)], { type: 'application/json' });
-  download(blob, 'groovebox-a-patronen.json');
+  download(blob, 'drumweb-patronen.json');
   toonParam(t(eigenGebruikt() ? 'bestand.jsonUitEigen' : 'bestand.jsonUitGedaan'));
 }
 
@@ -952,7 +966,7 @@ async function wavUit(vier) {
   tekst.textContent = t('bestand.rendert');
   try {
     const r = await renderWav(vier ? { loop: false, maten: 4 } : { loop: true });
-    const naam = `groovebox-a-${r.naam.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'patroon'}-${r.loop ? 'loop' : '4-maten'}.wav`;
+    const naam = `drumweb-${r.naam.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'pattern'}-${r.loop ? 'loop' : '4-bars'}.wav`;
     download(new Blob([r.wav], { type: 'audio/wav' }), naam);
     tekst.textContent = '';
     toonParam(t(r.loop ? 'bestand.wavLoop' : 'bestand.wavVier'));
@@ -1077,6 +1091,14 @@ async function zelftoets() {
   return uit;
 }
 
+// De taal wisselen: bewaren, het werk veiligstellen en de pagina opnieuw laden (zoals bij een andere kit).
+function wisselTaal(code) {
+  if (!TALEN.includes(code) || code === huidigeTaal()) return;
+  bewaar('taal', code);
+  if (bewaardStand === 'wacht') { clearTimeout(bewaarTimer); bewaarBank(); }
+  location.reload();
+}
+
 // ---------- opstarten ----------
 function start() {
   pasPaginaToe();
@@ -1113,6 +1135,7 @@ function start() {
   $('b-json-in').addEventListener('click', () => $('json-bestand').click());
   $('json-bestand').addEventListener('change', (e) => { if (e.target.files[0]) jsonIn(e.target.files[0]); e.target.value = ''; });
   $('b-wav').addEventListener('click', (e) => wavUit(e.shiftKey));
+  for (const knop of document.querySelectorAll('[data-taal]')) knop.addEventListener('click', () => wisselTaal(knop.dataset.taal));
   addEventListener('keydown', opToets);
 
   // De eerste aanraking zet het apparaat aan (de browser wil een gebaar voor geluid).
@@ -1128,4 +1151,4 @@ function start() {
 }
 
 start();
-window.groovebox = { zelftoets, T, patroon, midiMap, scheduler, renderWav, kiesSlot, kiesPad, speel, stop, wisselKlank, jsonIn, slaPad, zetToonmodus, registreerKlank, laadEigenBestand, eigenStatus, leesAlleEigen };
+window.drumweb = window.groovebox = { zelftoets, T, patroon, midiMap, scheduler, renderWav, kiesSlot, kiesPad, speel, stop, wisselKlank, jsonIn, slaPad, zetToonmodus, registreerKlank, laadEigenBestand, eigenStatus, leesAlleEigen };

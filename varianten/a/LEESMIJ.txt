@@ -1,10 +1,16 @@
-Groovebox A, "het instrument"
-=============================
+Drumweb, "het instrument"
+===========================
 
 Starten
   Dubbelklik serve.cmd. Het opent http://localhost:8788/varianten/a/ in de browser.
   (Web MIDI werkt alleen op localhost of https; een bestand direct openen werkt niet voor MIDI.)
   De eerste klik op het apparaat zet het geluid aan.
+
+Taal
+  De pagina is standaard Engels. De knoppen EN en NL in de kop wisselen naar Nederlands; de keuze
+  blijft bewaard in deze browser. In deze uitleg staan de knoppen in het Nederlands (speel = PLAY,
+  opname = REC, wis = CLEAR, toonmodus = PITCH MODE, leer = LEARN, tik = TAP, eigen klank = OWN SAMPLE,
+  kitklank = KIT SOUND). De teksten staan in js/teksten.js, een tabel per taal met dezelfde sleutels.
 
 Klanken
   Laadt ../../kit/kit.json. Zonder kit speelt hij op zestien synthklanken.

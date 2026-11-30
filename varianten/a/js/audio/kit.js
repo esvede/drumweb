@@ -6,6 +6,7 @@ export const KITS = [
   { id: 'kit', naam: 'Kit 1', pad: '../../kit/kit.json' },
   { id: 'kit2', naam: 'Kit 2', pad: '../../kit2/kit.json' },
 ];
+// De sleutel groovebox.kit is die van voor Drumweb en blijft zo, anders raakt een bewaarde kitkeuze kwijt.
 // De gekozen kit: ?kit=kit2 in de url, anders de laatst gekozen (localStorage), anders kit 1.
 export function gekozenKit() {
   let id = null;

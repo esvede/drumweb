@@ -1,12 +1,11 @@
-# Groovebox
+# Drumweb
 
 A free, open source drum pad and step sequencer that runs in your browser. Sixteen pads, eight patterns, a pitch for every
 step, your own samples on any pad, MIDI and wav export. Made to jam and practise on: simple, quick, nothing to install.
 
-> 🚧 **Work in progress.** This repository follows the build as it happens; there is no release yet. The interface is in
-> Dutch for now, an English version comes before the first release.
+> 🚧 **Work in progress.** This repository follows the build as it happens; there is no release yet.
 
-![The Groovebox](docs/groovebox.png)
+![Drumweb](docs/drumweb.png)
 
 ## 🥁 What it does
 
@@ -18,6 +17,7 @@ step, your own samples on any pad, MIDI and wav export. Made to jam and practise
   uploaded.
 - **MIDI learn**: map the knobs to your hardware.
 - **Export** a pattern as a seamless wav loop, or all patterns as json.
+- **English or Dutch**: the interface is in English, with an EN/NL switch in the header (your choice is remembered).
 - Everything you make is **saved in your browser** as you go.
 
 ## 🚀 Try it
@@ -25,8 +25,8 @@ step, your own samples on any pad, MIDI and wav export. Made to jam and practise
 It needs a small local web server (browsers block a page opened straight from disk, and MIDI only works on `localhost`).
 
 ```bash
-git clone https://github.com/esvede/groovebox.git
-cd groovebox
+git clone https://github.com/esvede/drumweb.git
+cd drumweb
 python -m http.server 8788 --bind 127.0.0.1
 ```
 

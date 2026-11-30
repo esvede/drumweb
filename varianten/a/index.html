@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groovebox</title>
+<meta name="description" content="">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b1c20'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='%23ffb64a'/%3E%3Crect x='18' y='6' width='8' height='8' rx='2' fill='%233a3b42'/%3E%3Crect x='6' y='18' width='8' height='8' rx='2' fill='%233a3b42'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%23ffb64a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/instrument.css">
+</head>
+<body>
+<div class="toneel" id="toneel">
+  <main class="apparaat" id="apparaat" data-t-aria="pagina.apparaat">
+
+    <header class="kop">
+      <div class="merk"><span class="merk-naam" data-t="merk.naam"></span><span class="merk-variant" data-t="merk.variant"></span></div>
+      <div class="kop-status">
+        <label class="kit-keuze-label"><span class="verborgen" data-t="kop.kit.label"></span><select id="kit-keuze" data-t-aria="kop.kit.aria"></select></label>
+        <span class="led-tekst" id="kit-status"><i class="led" id="led-kit"></i><span id="kit-naam" data-t="kit.laden"></span></span>
+        <span class="led-tekst" id="midi-status"><i class="led" id="led-midi"></i><span id="midi-naam" data-t="midi.label"></span></span>
+      </div>
+    </header>
+
+    <section class="links">
+      <div class="scherm" id="scherm" aria-live="polite">
+        <div class="scherm-regel r1">
+          <span class="scherm-slot" id="s-slot">A</span>
+          <span class="scherm-naam" id="s-naam"></span>
+          <span class="scherm-rechts"><span id="s-tempo">88</span> <span data-t="scherm.bpm"></span> <span class="scherm-dim" data-t="scherm.swing"></span> <span id="s-swing">54</span></span>
+        </div>
+        <div class="scherm-regel r2">
+          <span class="scherm-dim" data-t="scherm.pad"></span> <span id="s-pad">1</span>
+          <button class="scherm-pijl" id="b-klank-vorige" data-t-title="klank.vorige.titel">&#9664;</button>
+          <span class="scherm-klank" id="s-klank"></span>
+          <button class="scherm-pijl" id="b-klank-volgende" data-t-title="klank.volgende.titel">&#9654;</button>
+          <span class="scherm-rechts scherm-dim" id="s-bron"></span>
+        </div>
+        <div class="scherm-regel r3" id="s-param" data-t="scherm.begin"></div>
+        <div class="scherm-balk" id="s-balk"></div>
+      </div>
+
+      <div class="knoppen" id="knoppen-pad">
+        <div class="knop-cel" data-knop="vol"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.vol"></div><label data-t="knop.vol"></label></div>
+        <div class="knop-cel" data-knop="toon"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.toon"></div><label data-t="knop.toon"></label></div>
+        <div class="knop-cel" data-knop="lengte"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.lengte"></div><label data-t="knop.lengte"></label></div>
+        <div class="knop-cel" data-knop="filter"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.filter"></div><label data-t="knop.filter"></label></div>
+      </div>
+
+      <div class="knoppen globaal" id="knoppen-globaal">
+        <div class="knop-cel" data-knop="tempo"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.tempo"></div><label data-t="knop.tempo"></label></div>
+        <div class="knop-cel" data-knop="swing"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.swing"></div><label data-t="knop.swing"></label></div>
+        <div class="knop-cel" data-knop="tape"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.tape"></div><label data-t="knop.tape"></label></div>
+        <div class="knop-cel" data-knop="galm"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.galm"></div><label data-t="knop.galm"></label></div>
+      </div>
+
+      <div class="transport">
+        <button class="toets groot" id="b-speel" data-control="play" data-t-title="transport.speel.titel"><i class="led"></i><span class="ikoon">&#9654;</span><span data-t="transport.speel"></span></button>
+        <button class="toets" id="b-opn" data-control="rec" data-t-title="transport.opname.titel"><i class="led rood"></i><span data-t="transport.opname"></span></button>
+        <button class="toets" id="b-wis" data-t-title="transport.wis.titel"><i class="led"></i><span data-t="transport.wis"></span></button>
+        <button class="toets breed" id="b-toon" data-t-title="transport.toon.titel"><i class="led"></i><span data-t="transport.toon"></span></button>
+        <button class="toets" id="b-leer"data-t-title="transport.leer.titel"><i class="led"></i><span data-t="transport.leer"></span></button>
+        <button class="toets" id="b-tik" data-t-title="transport.tik.titel"><i class="led"></i><span data-t="transport.tik"></span></button>
+      </div>
+
+      <div class="slots" id="slots" data-t-aria="slots.aria"></div>
+
+      <div class="bestanden">
+        <button class="plat" id="b-json-uit" data-t="bestand.jsonUit" data-t-title="bestand.jsonUit.titel"></button>
+        <button class="plat" id="b-json-in" data-t="bestand.jsonIn" data-t-title="bestand.jsonIn.titel"></button>
+        <input type="file" id="json-bestand" accept="application/json,.json" hidden>
+        <button class="plat" id="b-wav" data-t="bestand.wav" data-t-title="bestand.wav.titel"></button>
+        <button class="plat" id="b-eigen" data-t="eigen.knop" data-t-title="eigen.knop.titel"></button>
+        <input type="file" id="eigen-bestand" accept=".wav,.mp3,.ogg,.flac,audio/wav,audio/x-wav,audio/mpeg,audio/ogg,audio/flac" hidden>
+        <button class="plat" id="b-kit" data-t="eigen.kit" data-t-title="eigen.kit.titel" disabled></button>
+        <span class="bestanden-tekst" id="b-tekst"></span>
+      </div>
+    </section>
+
+    <section class="pads" id="pads" data-t-aria="pads.aria"></section>
+
+    <section class="stappenblok">
+      <div class="stappenkop">
+        <span class="stappentitel" id="stappen-titel"></span>
+        <span class="stappenhint" id="stappen-hint"></span>
+        <span class="bewaard" id="bewaard"><i class="led" id="led-bewaard"></i><span id="bewaard-tekst"></span></span>
+      </div>
+      <div class="stappen" id="stappen" data-t-aria="stappen.aria"></div>
+      <div class="tonen" id="tonen" role="group" data-t-aria="tonen.aria"></div>
+    </section>
+
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

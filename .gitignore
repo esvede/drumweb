@@ -1,0 +1,4 @@
+kit/*.wav
+node_modules/
+kit2/*.wav
+kit2/_*

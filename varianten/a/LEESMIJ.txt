@@ -1,0 +1,71 @@
+Groovebox A, "het instrument"
+=============================
+
+Starten
+  Dubbelklik serve.cmd. Het opent http://localhost:8788/varianten/a/ in de browser.
+  (Web MIDI werkt alleen op localhost of https; een bestand direct openen werkt niet voor MIDI.)
+  De eerste klik op het apparaat zet het geluid aan.
+
+Klanken
+  Laadt ../../kit/kit.json. Zonder kit speelt hij op zestien synthklanken.
+  Pad 1 is onderaan links (kick), dan kick, snare, rim, hat dicht, hat open, clap, perc,
+  perc, shaker, bas, sub, pad, textuur, fx, fx. Per pad kies je een andere klank met de
+  pijltjes in het scherm, of met de toetsen , en .
+
+Toetsenbord
+  z x c v     pads 1 tot 4           a s d f    pads 5 tot 8
+  q w e r     pads 9 tot 12          1 2 3 4    pads 13 tot 16
+  spatie      spelen of stoppen      enter      opname aan of uit (opname: tijdens het spelen)
+  backspace   spoor wissen (shift: het hele patroon)
+  , en .      vorige of volgende klank voor de gekozen pad
+  shift       bij een pad: volle snelheid; bij een knop: fijn draaien
+
+Een eigen patroon maken
+  1. Sla een pad: die pad is nu gekozen (oranje rand en balk). De rij van zestien stappen onder
+     de pads hoort bij die pad; de regel erboven zegt welke ("Stappen: pad 13, ...").
+  2. Klik stappen aan, of zet OPNAME aan, druk SPEEL en sla pads tijdens het spelen: je slagen
+     komen op de dichtstbijzijnde stap.
+  3. Je werk wordt vanzelf bewaard in deze browser; rechtsboven de stappen staat "Bewaard".
+     Wissel van patroon met de slots A tot H. Wil je het meenemen: json uit.
+
+Toonmodus (toets T of de knop TOONMODUS)
+  De zestien pads spelen de klank van de gekozen pad op zestien toonhoogtes, zoals de 16 levels
+  van een MPC. Pad 1 is de grondtoon, elke volgende pad een halve toon hoger (tot +15); op de pad
+  staat de toonhoogte. De knop "toon" van de pad schuift het hele bereik op of neer.
+  Neem je op, dan klinkt het patroon daarna ook op die tonen. Een pad kiezen doe je buiten de
+  toonmodus; in de toonmodus blijft de gekozen pad de klank.
+
+Toonhoogte per stap
+  Onder elke stap staat een kleine toonregel (0 is de grondtoon, +7 is zeven halve tonen hoger).
+  Scrollen of klikken op zo'n vakje zet de toon hoger, shift-klik of rechtsklik lager, shift en
+  scrollen gaat in octaven, dubbelklik zet hem terug. Alt en scrollen op de stap zelf kan ook, en
+  de pijltjestoetsen als het vakje focus heeft. Je hoort de toon meteen. De tonen horen bij de
+  gekozen pad en worden met het patroon bewaard (ook in json); een bestand zonder tonen klinkt
+  gewoon op de grondtoon.
+
+Eigen klanken
+  Sleep een wav, mp3, ogg of flac op een pad (of kies de knop EIGEN KLANK voor de gekozen pad):
+  die klank staat dan op de pad, voor het huidige patroon. De pad toont "eigen" in het groen.
+  Het bestand wordt alleen in je browser gelezen en bewaard (IndexedDB), nooit geupload; na
+  herladen is hij er nog. Hooguit 8 MB en 30 seconden per klank. KITKLANK zet de pad terug naar de
+  klank van de kit (shift: haal de eigen klank ook uit de browser). Een te groot of kapot bestand
+  geeft een rustige melding op het scherm en verandert niets. De json bevat de eigen klanken niet.
+
+Muis
+  Pad: midden is hard, rand is zacht. Een pad slaan kiest hem ook.
+  Stap: klik zet aan of uit, scrollen zet de snelheid, shift-klik zet een accent.
+  Knop: verticaal slepen, scrollen, dubbelklik voor de standaard.
+  Slot A tot H: klik kiest, shift-klik kopieert het huidige patroon erheen, dubbelklik hernoemt.
+
+MIDI
+  Profiel MPD32: pads op noot 36 tot 51. Knoppen: druk LEER, klik een knop op het scherm,
+  draai aan je hardware. De koppeling blijft bewaard in de browser. Shift-klik LEER zet
+  het profiel terug.
+
+Bestanden
+  json uit / json in: alle acht patronen.  wav: dit patroon als naadloze loop van een maat
+  (shift: vier maten met staart).
+
+Toetsen
+  node test\toets.mjs                   de klok, het patroon, midi-learn, wav, synthkit
+  node test\browser.mjs [uitmap]        headless Chrome: de echte audio, wav en schermbeelden

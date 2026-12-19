@@ -14,9 +14,19 @@
 
     <header class="kop">
       <div class="merk"><span class="merk-naam" data-t="merk.naam"></span></div>
+      <div class="kop-acties">
+        <button type="button" class="plat" id="b-ongedaan" data-actie="ongedaan" data-t="kop.ongedaan" data-t-title="kop.ongedaan.titel"></button>
+        <button type="button" class="plat" id="b-opnieuw" data-actie="opnieuw" data-t="kop.opnieuw" data-t-title="kop.opnieuw.titel"></button>
+        <button type="button" class="plat" id="b-vol" data-actie="volscherm" data-t="kop.vol" data-t-title="kop.vol.titel"></button>
+        <button type="button" class="plat" id="b-hulp" data-actie="hulp" data-t="kop.hulp" data-t-title="kop.hulp.titel"></button>
+      </div>
       <div class="kop-status">
         <span class="taalknop" role="group" data-t-aria="taal.aria"><button type="button" data-taal="en">EN</button><button type="button" data-taal="nl">NL</button></span>
-        <label class="kit-keuze-label"><span class="verborgen" data-t="kop.kit.label"></span><select id="kit-keuze" data-t-aria="kop.kit.aria"></select></label>
+        <span class="kitkeuze" id="kitkeuze">
+          <label class="kit-keuze-label"><span class="verborgen" data-t="kop.kit.label"></span><select id="kit-keuze" data-t-aria="kop.kit.aria" data-t-title="kop.kit.titel"></select></label>
+          <button type="button" class="plat" id="b-kit-luister" data-actie="kitVolgende" data-t="kit.luister" data-t-title="kit.luister.titel"></button>
+          <button type="button" class="plat" id="b-kit-laad" data-actie="kitLaad" data-t="kit.laad" data-t-title="kit.laad.titel" disabled></button>
+        </span>
         <span class="led-tekst" id="kit-status"><i class="led" id="led-kit"></i><span id="kit-naam" data-t="kit.laden"></span></span>
         <span class="led-tekst" id="midi-status"><i class="led" id="led-midi"></i><span id="midi-naam" data-t="midi.label"></span></span>
       </div>
@@ -31,20 +41,24 @@
         </div>
         <div class="scherm-regel r2">
           <span class="scherm-dim" data-t="scherm.pad"></span> <span id="s-pad">1</span>
-          <button class="scherm-pijl" id="b-klank-vorige" data-t-title="klank.vorige.titel">&#9664;</button>
+          <button class="scherm-pijl" id="b-klank-vorige" data-actie="klankVorige" data-t-title="klank.vorige.titel">&#9664;</button>
           <span class="scherm-klank" id="s-klank"></span>
-          <button class="scherm-pijl" id="b-klank-volgende" data-t-title="klank.volgende.titel">&#9654;</button>
+          <button class="scherm-pijl" id="b-klank-volgende" data-actie="klankVolgende" data-t-title="klank.volgende.titel">&#9654;</button>
           <span class="scherm-rechts scherm-dim" id="s-bron"></span>
         </div>
         <div class="scherm-regel r3" id="s-param" data-t="scherm.begin"></div>
         <div class="scherm-balk" id="s-balk"></div>
       </div>
 
-      <div class="knoppen" id="knoppen-pad">
+      <div class="knoppen acht" id="knoppen-pad">
         <div class="knop-cel" data-knop="vol"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.vol"></div><label data-t="knop.vol"></label></div>
         <div class="knop-cel" data-knop="toon"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.toon"></div><label data-t="knop.toon"></label></div>
         <div class="knop-cel" data-knop="lengte"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.lengte"></div><label data-t="knop.lengte"></label></div>
         <div class="knop-cel" data-knop="filter"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.filter"></div><label data-t="knop.filter"></label></div>
+        <div class="knop-cel" data-knop="start"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.start"></div><label data-t="knop.start"></label></div>
+        <div class="knop-cel" data-knop="attack"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.attack"></div><label data-t="knop.attack"></label></div>
+        <div class="knop-cel" data-knop="decay"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.decay"></div><label data-t="knop.decay"></label></div>
+        <div class="knop-cel" data-knop="release"><div class="knop" tabindex="0" role="slider" data-t-aria="knop.release"></div><label data-t="knop.release"></label></div>
       </div>
 
       <div class="knoppen globaal" id="knoppen-globaal">
@@ -55,29 +69,42 @@
       </div>
 
       <div class="transport">
-        <button class="toets groot" id="b-speel" data-control="play" data-t-title="transport.speel.titel"><i class="led"></i><span class="ikoon">&#9654;</span><span data-t="transport.speel"></span></button>
-        <button class="toets" id="b-opn" data-control="rec" data-t-title="transport.opname.titel"><i class="led rood"></i><span data-t="transport.opname"></span></button>
-        <button class="toets" id="b-wis" data-t-title="transport.wis.titel"><i class="led"></i><span data-t="transport.wis"></span></button>
-        <button class="toets breed" id="b-toon" data-t-title="transport.toon.titel"><i class="led"></i><span data-t="transport.toon"></span></button>
-        <button class="toets" id="b-leer"data-t-title="transport.leer.titel"><i class="led"></i><span data-t="transport.leer"></span></button>
-        <button class="toets" id="b-tik" data-t-title="transport.tik.titel"><i class="led"></i><span data-t="transport.tik"></span></button>
+        <button class="toets" id="b-speel" data-control="play" data-actie="speel" data-t-title="transport.speel.titel"><i class="led"></i><span class="ikoon">&#9654;</span><span data-t="transport.speel"></span></button>
+        <button class="toets" id="b-opn" data-control="rec" data-actie="opname" data-t-title="transport.opname.titel"><i class="led rood"></i><span data-t="transport.opname"></span></button>
+        <button class="toets" id="b-wis" data-actie="wis" data-t-title="transport.wis.titel"><i class="led"></i><span data-t="transport.wis"></span></button>
+        <button class="toets" id="b-toon" data-actie="toon" data-t-title="transport.toon.titel"><i class="led"></i><span data-t="transport.toon"></span></button>
+        <button class="toets" id="b-fill" data-actie="fill" data-t-title="transport.fill.titel"><i class="led"></i><span data-t="transport.fill"></span></button>
+        <button class="toets" id="b-metro" data-actie="metro" data-t-title="transport.metro.titel"><i class="led"></i><span data-t="transport.metro"></span></button>
+        <button class="toets" id="b-leer" data-actie="leer" data-t-title="transport.leer.titel"><i class="led"></i><span data-t="transport.leer"></span></button>
+        <button class="toets" id="b-vast" data-actie="vast" data-t-title="transport.vast.titel"><i class="led"></i><span data-t="transport.vast"></span></button>
+        <button class="toets" id="b-tik" data-actie="tik" data-t-title="transport.tik.titel"><i class="led"></i><span data-t="transport.tik"></span></button>
       </div>
 
       <div class="slots" id="slots" data-t-aria="slots.aria"></div>
 
       <div class="bestanden">
-        <button class="plat" id="b-json-uit" data-t="bestand.jsonUit" data-t-title="bestand.jsonUit.titel"></button>
-        <button class="plat" id="b-json-in" data-t="bestand.jsonIn" data-t-title="bestand.jsonIn.titel"></button>
+        <button class="plat" id="b-json-uit" data-actie="jsonUit" data-t="bestand.jsonUit" data-t-title="bestand.jsonUit.titel"></button>
+        <button class="plat" id="b-json-in" data-actie="jsonIn" data-t="bestand.jsonIn" data-t-title="bestand.jsonIn.titel"></button>
         <input type="file" id="json-bestand" accept="application/json,.json" hidden>
-        <button class="plat" id="b-wav" data-t="bestand.wav" data-t-title="bestand.wav.titel"></button>
-        <button class="plat" id="b-eigen" data-t="eigen.knop" data-t-title="eigen.knop.titel"></button>
+        <button class="plat" id="b-wav" data-actie="wav" data-t="bestand.wav" data-t-title="bestand.wav.titel"></button>
+        <button class="plat" id="b-daw" data-actie="daw" data-t="daw.knop" data-t-title="daw.knop.titel"></button>
+        <button class="plat" id="b-eigen" data-actie="eigen" data-t="eigen.knop" data-t-title="eigen.knop.titel"></button>
         <input type="file" id="eigen-bestand" accept=".wav,.mp3,.ogg,.flac,audio/wav,audio/x-wav,audio/mpeg,audio/ogg,audio/flac" hidden>
-        <button class="plat" id="b-kit" data-t="eigen.kit" data-t-title="eigen.kit.titel" disabled></button>
-        <span class="bestanden-tekst" id="b-tekst"></span>
+        <button class="plat" id="b-kit" data-actie="kitKlank" data-t="eigen.kit" data-t-title="eigen.kit.titel" disabled></button>
       </div>
     </section>
 
     <section class="pads" id="pads" data-t-aria="pads.aria"></section>
+
+    <aside class="keten" id="keten" data-t-aria="keten.aria">
+      <div class="keten-kop"><span class="keten-titel" data-t="keten.titel"></span></div>
+      <div class="blokken" id="blokken" role="list"></div>
+      <div class="keten-knoppen">
+        <button type="button" class="plat" id="b-blok-kopie" data-actie="blokKopie" data-t="keten.kopie" data-t-title="keten.kopie.titel"></button>
+        <button type="button" class="plat" id="b-blok-weg" data-actie="blokWeg" data-t="keten.weg" data-t-title="keten.weg.titel"></button>
+        <button type="button" class="plat" id="b-keten-lus" data-actie="ketenLus" data-t="keten.lus" data-t-title="keten.lus.titel"></button>
+      </div>
+    </aside>
 
     <section class="stappenblok">
       <div class="stappenkop">
@@ -87,7 +114,15 @@
       </div>
       <div class="stappen" id="stappen" data-t-aria="stappen.aria"></div>
       <div class="tonen" id="tonen" role="group" data-t-aria="tonen.aria"></div>
+      <div class="mixer" id="mixer" role="group" data-t-aria="mixer.aria"></div>
     </section>
+
+    <div class="hulp" id="hulp" hidden role="dialog" aria-modal="true" data-t-aria="hulp.aria">
+      <div class="hulp-kaart">
+        <div class="hulp-kop"><span class="hulp-titel" data-t="hulp.titel"></span><span class="hulp-sluit" data-t="hulp.sluit"></span></div>
+        <div class="hulp-lijst" id="hulp-lijst"></div>
+      </div>
+    </div>
 
   </main>
 </div>

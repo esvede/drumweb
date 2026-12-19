@@ -9,7 +9,7 @@ Starten
 Taal
   De pagina is standaard Engels. De knoppen EN en NL in de kop wisselen naar Nederlands; de keuze
   blijft bewaard in deze browser. In deze uitleg staan de knoppen in het Nederlands (speel = PLAY,
-  opname = REC, wis = CLEAR, toonmodus = PITCH MODE, leer = LEARN, tik = TAP, eigen klank = OWN SAMPLE,
+  opname = REC, wis = CLEAR, toon = PITCH, leer = LEARN, tik = TAP, eigen klank = OWN SAMPLE,
   kitklank = KIT SOUND). De teksten staan in js/teksten.js, een tabel per taal met dezelfde sleutels.
 
 Klanken
@@ -17,24 +17,75 @@ Klanken
   Pad 1 is onderaan links (kick), dan kick, snare, rim, hat dicht, hat open, clap, perc,
   perc, shaker, bas, sub, pad, textuur, fx, fx. Per pad kies je een andere klank met de
   pijltjes in het scherm, of met de toetsen , en .
+  Kiezen in de lijst in de kop laat de kit horen (zie Kits); LAAD zet hem op de pads.
 
-Toetsenbord
-  z x c v     pads 1 tot 4           a s d f    pads 5 tot 8
-  q w e r     pads 9 tot 12          1 2 3 4    pads 13 tot 16
-  spatie      spelen of stoppen      enter      opname aan of uit (opname: tijdens het spelen)
-  backspace   spoor wissen (shift: het hele patroon)
-  , en .      vorige of volgende klank voor de gekozen pad
+Toetsenbord (ronde 3: elke knop heeft een toets, de letter staat in de knop; ? of F1 toont de kaart)
+  Links de pads, vier rijen van vier:   z x c v  (1 tot 4)    a s d f  (5 tot 8)
+                                        q w e r  (9 tot 12)   1 2 3 4  (13 tot 16)
+  Cijferrij verder: 5 6 7 8 9 0 - =    het patroon A tot H voor het gekozen blok
+  spatie        spelen of stoppen        enter        opnemen (telt eerst een maat af)
+  esc           laat los, sluit, stopt   backspace    spoor wissen (shift: het hele patroon)
+  t             toonmodus                shift+t      tik het tempo
+  g             fill: vasthouden         /            metronoom
+  shift+l       MIDI leren               , en .       vorige en volgende klank voor de gekozen pad
+  ; en '        demp en solo de gekozen pad
+  pijltjes      links en rechts lopen langs de stappen van de gekozen pad, omhoog zet een stap aan of maakt hem
+                harder, omlaag zachter of uit; met shift verandert omhoog en omlaag de toon van de stap
+  [ en ]        vorig en volgend blok in de keten      ins  kopieer het blok als variatie     del  haal het blok weg
+  pgup, pgdn    het blok langer of korter (8, 16, 32)  end  lus over de stapel aan of uit
+  ctrl+z        ongedaan maken                         ctrl+shift+z of ctrl+y   opnieuw
+  shift+j, i    json uit en in                         shift+b   wav-loop        shift+m   export voor een DAW
+  shift+o       eigen klank op de pad                  shift+k   terug naar de kitklank
+  \ en shift+\  de volgende en vorige kit horen        shift+enter  de gekozen kit laden
+  `             volledig scherm                        ? of F1   deze kaart
+  Draaiknoppen: een letter zet de knop in de hand, daarna draaien de pijltjes omhoog en omlaag hem (shift: grof of
+  tien stappen); dezelfde letter nog een keer laat hem los, esc ook. Volume y, toon u, lengte i, filter o,
+  start h, aanzet j, verval k, uitloop l, tempo b, swing n, tape m, galm p. Home zet de knop op zijn standaard.
   shift       bij een pad: volle snelheid; bij een knop: fijn draaien
 
 Een eigen patroon maken
   1. Sla een pad: die pad is nu gekozen (oranje rand en balk). De rij van zestien stappen onder
      de pads hoort bij die pad; de regel erboven zegt welke ("Stappen: pad 13, ...").
-  2. Klik stappen aan, of zet OPNAME aan, druk SPEEL en sla pads tijdens het spelen: je slagen
-     komen op de dichtstbijzijnde stap.
-  3. Je werk wordt vanzelf bewaard in deze browser; rechtsboven de stappen staat "Bewaard".
-     Wissel van patroon met de slots A tot H. Wil je het meenemen: json uit.
+  2. Klik stappen aan, of druk REC: er klinkt een maat van vier tikken, dan begint hij te spelen en komen de pads die je
+     slaat op de dichtstbijzijnde stap. Speelt hij al, dan neemt REC meteen op. De metronoom (/) is aan of uit.
+     Alt-klik op een stap geeft 2, 3 of 4 slagen binnen die stap (ratchet: 3 is een triool, 4 een roffel); nog eens: weer 1.
+  3. Je werk wordt vanzelf bewaard in deze browser; rechtsboven de stappen staat "Bewaard". Het gaat ook niet
+     verloren als je herlaadt of de pagina sluit binnen een kwart seconde na je laatste wijziging.
+  4. Ongedaan maken (ctrl+z) doet stappen, pads (de klank) en knoppen terug, tot honderd stappen ver.
 
-Toonmodus (toets T of de knop TOONMODUS)
+De omhulling per pad (start, aanzet, verval, uitloop)
+  Boven de lengte staan vier knoppen naast volume, toon, lengte en filter. START zet het begin van de klank verder
+  (het begin eraf knippen, tot 90 procent), AANZET laat de klank invallen (3 tot 240 ms), VERVAL laat hem wegzakken
+  (50 ms tot 8 s tot min 60 dB; helemaal rechts is hij zoals hij is) en UITLOOP is hoe de klank uitloopt na LENGTE (5 ms
+  tot 1,5 s; op auto doet LENGTE zijn oude vorm: een korte uitloop). Zo knip je een klank af aan het begin en aan het eind.
+  Een bestand of patroon van voor 1.6 klinkt hetzelfde (alle vier staan dan op hun neutrale stand).
+
+De keten (de navigator, smal en verticaal rechts naast de pads)
+  Een korte stapel blokjes van boven naar onder, hooguit acht. Elk blokje is een patroon (A tot H) met een lengte van 8, 16
+  of 32 stappen (een patroon heeft zestien stappen: 8 speelt de eerste acht, 32 speelt het twee keer). Het blokje dat speelt
+  licht op; een tik op een blokje kiest het (en springt er bij de volgende maatlijn naartoe als hij speelt). KOPIE kopieert
+  het gekozen patroon naar het eerste vrije patroon en zet het als variatie erachter; WEG haalt het blok weg; LUS laat de
+  stapel opnieuw beginnen aan het eind (uit: een keer uitspelen en stoppen). De klok begint bij het gekozen blok; elk blok
+  speelt op het tempo en de swing van zijn patroon. Het is een korte stapel om mee te spelen, geen nummermaker.
+  Een patroon wisselen terwijl hij speelt (de patroontoetsen) en springen naar een ander blok gebeurt altijd op de volgende
+  maatlijn, niet midden in een maat; je kunt het nieuwe patroon al bewerken.
+
+Mute en solo
+  Een dunne rij onder de stappen: per pad een M en een S. Gedempt of niet-solo klinkt niet in de reeks (een pad die je met de
+  hand slaat klinkt altijd). De mix in een export volgt mute en solo, de lagen niet.
+
+Fill
+  Zolang je G (of de knop FILL) vasthoudt klinkt er een variatie bovenop de loop: de hats worden dubbel en op de laatste tel
+  rolt de snare op halve stappen met stijgende snelheid. Loslaten zet je terug in je loop. Hats en snare worden herkend aan de
+  soort van de klank op de pad.
+
+Kits
+  De lijst in de kop heeft plek voor achttien kits: elk een map (kit, kit2, kit3 tot en met kit18) met een kit.json en de wav's erbij (het
+  contract staat in kit/LEESMIJ.txt; de wav's staan niet in git). Een kit die niet in de map staat doet niets, en zonder de eerste kit
+  verdwijnt de kitkeuze. Kiezen in de lijst laat per pad kort de klank horen die de kit daar zou zetten, en de namen staan even op de
+  pads; niets wordt geladen. LAAD zet de kit op de pads (de pagina laadt opnieuw, je patronen blijven).
+
+Toonmodus (toets T of de knop TOON)
   De zestien pads spelen de klank van de gekozen pad op zestien toonhoogtes, zoals de 16 levels
   van een MPC. Pad 1 is de grondtoon, elke volgende pad een halve toon hoger (tot +15); op de pad
   staat de toonhoogte. De knop "toon" van de pad schuift het hele bereik op of neer.
@@ -54,13 +105,17 @@ Eigen klanken
   die klank staat dan op de pad, voor het huidige patroon. De pad toont "eigen" in het groen.
   Het bestand wordt alleen in je browser gelezen en bewaard (IndexedDB), nooit geupload; na
   herladen is hij er nog. Hooguit 8 MB en 30 seconden per klank. KITKLANK zet de pad terug naar de
-  klank van de kit (shift: haal de eigen klank ook uit de browser). Een te groot of kapot bestand
+  klank van de kit (shift-klik: haal de eigen klank ook uit de browser). Een te groot of kapot bestand
   geeft een rustige melding op het scherm en verandert niets. De json bevat de eigen klanken niet.
+
+Volledig scherm
+  De knop VOL of de toets ` laat de lay-out het scherm vullen (zonder rand en zonder maximum; ook de breedte). Op 1920 bij 1080
+  en op 1366 bij 768 staat het apparaat tegen alle vier de randen. Dezelfde knop of toets zet het weer uit.
 
 Muis
   Pad: midden is hard, rand is zacht. Een pad slaan kiest hem ook.
   Stap: klik zet aan of uit, scrollen zet de snelheid, shift-klik zet een accent.
-  Knop: verticaal slepen, scrollen, dubbelklik voor de standaard.
+  Knop: verticaal slepen, scrollen, dubbelklik voor de standaard. Elke knop heeft zijn uitleg bij hover.
   Slot A tot H: klik kiest, shift-klik kopieert het huidige patroon erheen, dubbelklik hernoemt.
 
 MIDI
@@ -69,9 +124,14 @@ MIDI
   het profiel terug.
 
 Bestanden
-  json uit / json in: alle acht patronen.  wav: dit patroon als naadloze loop van een maat
-  (shift: vier maten met staart).
+  json uit / json in: alle acht patronen, de keten en de mixer (ongedaan te maken).
+  wav: de keten als naadloze loop (bij een blok A van 16 is dat een maat; shift-klik: vier rondes met staart).
+  EXPORT (shift+m): een zip voor een DAW met de mix als wav (met tape en galm, zoals je hem hoort), een wav per laag (elke pad met slagen,
+  droog en even lang als de mix) en een midi-bestand (formaat 1, 480 ticks per kwartnoot) met een spoor per pad: een pad zonder toon per
+  stap staat op kanaal 10 met noot 36 plus het padnummer, een pad met een toon per stap speelt zijn tonen op kanaal 1 (60 is de
+  grondtoon); de tempo's van de blokken staan in het eerste spoor. Plus een README.txt.
 
 Toetsen
-  node test\toets.mjs                   de klok, het patroon, midi-learn, wav, synthkit
-  node test\browser.mjs [uitmap]        headless Chrome: de echte audio, wav en schermbeelden
+  node test\toets.mjs                   de klok, het patroon, de keten, midi, zip, het toetsenbord, de kits (zonder browser)
+  node test\browser.mjs [uitmap]        headless Chrome: de echte audio, wav en schermbeelden, het toetsenbord, volledig scherm
+                                        op 1920 en 1366 (licht en donker), de keten, mute en solo, fill, aftellen, kits, export

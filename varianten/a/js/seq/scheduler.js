@@ -14,6 +14,20 @@ export function swingOffset(stap, bpm, swing) {
   return ((swing - 50) / 100) * 2 * stapDuur(bpm);
 }
 
+// De lengte van een stap zoals hij klinkt: van zijn begin tot het begin van de volgende. Met swing is een even stap langer en een oneven
+// stap korter (de "en" schuift naar achteren); zonder swing is elke stap een zestiende.
+export function stapLengte(stap, bpm, swing) {
+  return stapDuur(bpm) + swingOffset(stap + 1, bpm, swing) - swingOffset(stap, bpm, swing);
+}
+
+// Ratchet (1.11): een stap speelt n slagen (1 tot 4) binnen zijn eigen lengte, op gelijke afstand. Geeft de tijden vanaf het begin van de
+// stap. De slagen delen de stap zoals hij klinkt (met swing), dus de laatste slag valt nooit voorbij de volgende stap.
+export function ratchetTijden(stap, bpm, swing, n = 1) {
+  const r = Math.max(1, Math.min(4, Math.round(Number(n) || 1)));
+  const l = stapLengte(stap, bpm, swing);
+  return Array.from({ length: r }, (_, k) => (k * l) / r);
+}
+
 export class Scheduler {
   constructor({ bpm = 88, swing = 54, stappen = 16, lookahead = 0.1, aanloop = 0.05 } = {}) {
     this.bpm = bpm;
@@ -24,10 +38,16 @@ export class Scheduler {
     this.loopt = false;
     this.volgendeStap = 0;
     this.volgendeTijd = 0;
+    // Een hook die voor elke stap, in volgorde, het tempo en de swing van die stap geeft: planStap(stap) levert { bpm, swing, ... } (dat komt mee in
+    // de gebeurtenis als info) of { einde: true } (dan stopt de klok en staat het einde in eindTijd). Zo wisselt het tempo bij een blok precies op
+    // de stapgrens en klopt de duur van elke stap. Zonder hook loopt alles op het tempo van de klok zelf.
+    this.planStap = null;
+    this.eindTijd = null;
   }
 
   start(nu) {
     this.loopt = true;
+    this.eindTijd = null;
     this.volgendeStap = 0;
     this.volgendeTijd = nu + this.aanloop;
   }
@@ -52,8 +72,14 @@ export class Scheduler {
 
     while (this.volgendeTijd < nu + this.lookahead) {
       const stap = this.volgendeStap;
-      uit.push({ stap, tijd: this.volgendeTijd + swingOffset(stap, this.bpm, this.swing) });
-      this.volgendeTijd += d;
+      let info = null;
+      if (this.planStap) {
+        info = this.planStap(stap);
+        if (info && info.einde) { this.loopt = false; this.eindTijd = this.volgendeTijd; break; }
+        if (info) { this.bpm = info.bpm; this.swing = info.swing; }
+      }
+      uit.push({ stap, tijd: this.volgendeTijd + swingOffset(stap, this.bpm, this.swing), info });
+      this.volgendeTijd += stapDuur(this.bpm);
       this.volgendeStap = (stap + 1) % this.stappen;
     }
     return uit;

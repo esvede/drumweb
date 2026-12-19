@@ -2,16 +2,28 @@
 // bibliotheek en kiest een vaste indeling van zestien pads. Synthklanken vullen aan.
 import { synthKlank, SYNTH_NAMEN, SOORTEN } from './synthkit.js';
 
+// Kit 1 en 2 zijn de muziekkits; kit3 tot en met kit18 zijn de zestien dubstep-kits (1.6); kit19 tot en met kit24 zijn de zes hiphop-kits (1.8); kit25 en kit26 de kits van 12-12 uit zijn muzieksessies (1.13).
+// De namen op het scherm staan in teksten.js (kit.<id>).
 export const KITS = [
   { id: 'kit', naam: 'Kit 1', pad: '../../kit/kit.json' },
   { id: 'kit2', naam: 'Kit 2', pad: '../../kit2/kit.json' },
+  ...Array.from({ length: 24 }, (_, i) => ({ id: `kit${i + 3}`, naam: `Kit ${i + 3}`, pad: `../../kit${i + 3}/kit.json` })),
 ];
+// Eigen kits (1.12): een naam en zestien klank-id's in de map eigen-kits naast de kits (eigenkit-<n>.json, met lijst.json als
+// inhoud). Een pad kan uit elke kit komen: kit:<kit>:<id> (de n-de klank met die id in een kit krijgt ~n), synth:<n>, eigen:<hash> (een eigen
+// klank in deze browser) of muziek:<pad> (alleen in de muziekkamer; hier ontbreekt hij). Een klank die ontbreekt, krijgt een vervanger uit
+// de indeling. De map is lokaal en gaat nooit mee naar een publieke kopie.
+export const EIGEN_KITS = '../../eigen-kits/';
+export const isEigenKitId = (id) => /^eigenkit:[1-9][0-9]{0,5}$/.test(String(id || ''));
+export const eigenKitPad = (id, map = EIGEN_KITS) => `${map}eigenkit-${String(id).split(':')[1]}.json`;
+
 // De sleutel groovebox.kit is die van voor Drumweb en blijft zo, anders raakt een bewaarde kitkeuze kwijt.
 // De gekozen kit: ?kit=kit2 in de url, anders de laatst gekozen (localStorage), anders kit 1.
 export function gekozenKit() {
   let id = null;
   try { id = new URLSearchParams(location.search).get('kit'); } catch {}
   if (!id) { try { id = JSON.parse(localStorage.getItem('groovebox.kit') || 'null'); } catch {} }
+  if (isEigenKitId(id)) return { id, naam: id, pad: eigenKitPad(id), eigen: true };
   return KITS.find((k) => k.id === id) || KITS[0];
 }
 export function kiesKit(id) {
@@ -82,7 +94,10 @@ export const INDELING = [
 ];
 
 // Kiest zestien klanken: eerst uit de kit, daarna uit de synth voor wat ontbreekt.
-export function standaardIndeling(kitLijst, synth) {
+// Een kit kan zijn eigen indeling meegeven: `pads` in kit.json is de lijst van klank-id's voor pad 1 tot en met 16 (de hiphop-kits zetten er melodie op).
+// laadKitLijst zet die lijst als eigenschap `pads` op de lijst; een kit zonder `pads` krijgt de vaste indeling hierboven.
+// andere (een Map op id, optioneel): klanken buiten de kit die een eigen kit mag noemen (synth, eigen klanken).
+export function standaardIndeling(kitLijst, synth, andere = null) {
   const gebruikt = new Set();
   const kies = (bron, regel) => {
     const kandidaten = bron.filter((k) => !gebruikt.has(k.id) && regel.soorten.includes(k.soort));
@@ -93,7 +108,15 @@ export function standaardIndeling(kitLijst, synth) {
     if (k) gebruikt.add(k.id);
     return k || null;
   };
-  const pads = INDELING.map((regel) => kies(kitLijst, regel));
+  let pads;
+  if (Array.isArray(kitLijst.pads) && kitLijst.pads.length) {
+    const perId = new Map(kitLijst.map((k) => [k.id, k]));
+    const synthId = new Map(synth.map((k) => [k.id, k]));
+    pads = INDELING.map((_, i) => { const id = kitLijst.pads[i]; return (id && (perId.get(id) || andere?.get(id) || synthId.get(id))) || null; });
+    for (const p of pads) if (p) gebruikt.add(p.id);
+  } else {
+    pads = INDELING.map((regel) => kies(kitLijst, regel));
+  }
   INDELING.forEach((regel, i) => { if (!pads[i]) pads[i] = kies(synth, regel); });
   INDELING.forEach((regel, i) => { if (!pads[i]) pads[i] = synth.find((s) => !gebruikt.has(s.id)) || synth[i]; });
   return pads;
@@ -125,7 +148,64 @@ export async function laadKitLijst(pad = KIT_PAD) {
     buffer: null,
     bron: 'kit',
   }));
+  if (Array.isArray(kit.pads)) lijst.pads = kit.pads.map(String);
   return { naam: kit.naam || 'kit', lijst };
+}
+
+// ---------- eigen kits (1.12) ----------
+// De lijst van eigen kits: [{ id, naam, pad }]; geen map of geen lijst is een lege lijst.
+export async function laadEigenKits(map = EIGEN_KITS) {
+  try {
+    const r = await fetch(`${map}lijst.json`, { cache: 'no-store' });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (Array.isArray(d?.kits) ? d.kits : [])
+      .filter((k) => isEigenKitId(k?.id) && typeof k.naam === 'string' && k.naam.trim())
+      .map((k) => ({ id: k.id, naam: k.naam.trim().slice(0, 32), pad: eigenKitPad(k.id, map), eigen: true }));
+  } catch { return []; }
+}
+
+// Puur: zoekt per pad de klank in de kitlijsten. kitLijsten: Map van kit-id naar zijn lijst (laadKitLijst().lijst), of null als die kit
+// ontbreekt. Geeft per pad de klank met zijn volle id (kit:<kit>:<id>, zodat klanken uit twee kits elkaar niet raken), of null voor een
+// id die geen kitklank is of die er niet is. Een id met ~n is de n-de klank met die id in de kit (in de volgorde van de lijst).
+export function kitKlankenVoorPads(pads, kitLijsten) {
+  return pads.map((pid) => {
+    const m = /^kit:([^:]+):(.+)$/.exec(String(pid || ''));
+    if (!m) return null;
+    const lijst = kitLijsten.get(m[1]);
+    if (!lijst) return null;
+    const t = /^(.*)~([2-9][0-9]*)$/.exec(m[2]);
+    const id = t ? t[1] : m[2];
+    const n = t ? Number(t[2]) : 1;
+    const k = lijst.filter((x) => x.id === id)[n - 1];
+    return k ? { ...k, id: pid, buffer: null } : null;
+  });
+}
+
+// Een eigen kit laden: het bestand, dan de kit.json van elke kit die hij noemt (alleen metadata). De lijst heeft de klanken uit kits;
+// lijst.pads zijn de zestien id's zoals bewaard (synth en eigen klanken vindt standaardIndeling via andere).
+export async function laadEigenKit(pad) {
+  const r = await fetch(pad, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`eigen kit niet gevonden (${r.status})`);
+  const kit = await r.json();
+  if (!kit || !Array.isArray(kit.pads) || kit.pads.length !== 16) throw new Error('eigen kit zonder zestien pads');
+  const pads = kit.pads.map((p) => (typeof p === 'string' ? p : ''));
+  const nodig = [...new Set(pads.map((p) => /^kit:([^:]+):/.exec(p)?.[1]).filter(Boolean))];
+  const kitLijsten = new Map(await Promise.all(nodig.map(async (id) => {
+    const bron = KITS.find((k) => k.id === id);
+    if (!bron) return [id, null];
+    try { return [id, (await laadKitLijst(bron.pad)).lijst]; } catch { return [id, null]; }
+  })));
+  const gevonden = kitKlankenVoorPads(pads, kitLijsten);
+  const lijst = [];
+  for (const k of gevonden) if (k && !lijst.some((x) => x.id === k.id)) lijst.push(k);
+  lijst.pads = pads;
+  return { naam: String(kit.naam || 'kit').slice(0, 32), lijst, eigen: true };
+}
+
+// Hoeveel pads van een eigen kit iets anders spelen dan bewaard (de klank ontbreekt hier en kreeg een vervanger).
+export function eigenKitMist(indeling, pads) {
+  return pads.filter((id, i) => id && indeling[i]?.id !== id).length;
 }
 
 // Decodeert de audio van een lijst klanken in de context, een paar tegelijk.

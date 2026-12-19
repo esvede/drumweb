@@ -42,7 +42,8 @@ export class Knop {
       <path class="knop-boog"/>
       <circle class="knop-kap" cx="32" cy="32" r="22" fill="url(#${gid})"/>
       <circle class="knop-rand" cx="32" cy="32" r="22"/>
-      <line class="knop-wijzer" x1="32" y1="22" x2="32" y2="12"/>`;
+      <line class="knop-wijzer" x1="32" y1="22" x2="32" y2="12"/>
+      ${spec.toets ? `<text class="knop-toets" x="32" y="37" text-anchor="middle">${spec.toets}</text>` : ''}`;
     el.appendChild(svg);
     this.boogEl = svg.querySelector('.knop-boog');
     this.wijzer = svg.querySelector('.knop-wijzer');
@@ -119,19 +120,31 @@ export class Knop {
     el.addEventListener('pointercancel', los);
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const d = (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.004 : 0.02);
+      const richting = e.deltaY < 0 ? 1 : -1;
+      if (this.spec.stap) {
+        // een knop met hele stappen (toon, swing, tempo) beweegt minstens een stap per wielklik, anders blijft hij op zijn plek hangen
+        const { min, max, stap } = this.spec;
+        const stappen = e.shiftKey ? 1 : Math.max(1, Math.round((0.02 * (max - min)) / stap));
+        this.zet(this.waarde + richting * stappen * stap, { bron: 'wiel' });
+        return;
+      }
+      const d = richting * (e.shiftKey ? 0.004 : 0.02);
       this.zetGenormaliseerd(this.genormaliseerd() + d, 'wiel');
     }, { passive: false });
     el.addEventListener('dblclick', () => this.zet(this.spec.standaard, { bron: 'reset' }));
     el.addEventListener('keydown', (e) => {
       let d = 0;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 0.01;
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -0.01;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') d = 1;
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') d = -1;
       else if (e.key === 'Home') { this.zet(this.spec.standaard, { bron: 'toets' }); e.preventDefault(); return; }
       else return;
-      if (e.shiftKey) d *= 10;
       e.preventDefault();
-      this.zetGenormaliseerd(this.genormaliseerd() + d, 'toets');
+      if (this.spec.stap) {
+        // hele stappen (toon, swing, tempo): een stap per druk, shift tien stappen (een afgeronde 1 procent bleef anders op zijn plek)
+        this.zet(this.waarde + d * this.spec.stap * (e.shiftKey ? 10 : 1), { bron: 'toets' });
+        return;
+      }
+      this.zetGenormaliseerd(this.genormaliseerd() + d * 0.01 * (e.shiftKey ? 10 : 1), 'toets');
     });
   }
 }
